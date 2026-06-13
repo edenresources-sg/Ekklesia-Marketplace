@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>東門 East Gate — George Annadorai</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #0f1a2e; font-family: 'Segoe UI', 'Microsoft JhengHei', sans-serif;
+         display: flex; flex-direction: column; align-items: center;
+         justify-content: center; min-height: 100vh; overflow: hidden; }
+
+  /* ── Deck container ── */
+  #deck { position: relative; width: 100vw; height: 56.25vw; max-height: 100vh;
+          max-width: 177.78vh; overflow: hidden; }
+
+  /* ── Slides ── */
+  .slide { position: absolute; inset: 0; display: none;
+           flex-direction: column; padding: 0; }
+  .slide.active { display: flex; }
+
+  /* ── Nav ── */
+  #nav { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%);
+         display: flex; align-items: center; gap: 16px; z-index: 100; }
+  .nav-btn { background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.25);
+             color: #fff; padding: 8px 20px; border-radius: 6px; cursor: pointer;
+             font-size: 14px; transition: background .2s; }
+  .nav-btn:hover { background: rgba(255,255,255,.22); }
+  .nav-btn:disabled { opacity: .3; cursor: default; }
+  #counter { color: rgba(255,255,255,.6); font-size: 13px; min-width: 56px; text-align: center; }
+
+  /* ── Progress bar ── */
+  #progress { position: fixed; top: 0; left: 0; height: 3px;
+              background: #B8860B; transition: width .35s ease; z-index: 200; }
+
+  /* ── Palette vars ── */
+  :root {
+    --navy:  #1A2744;
+    --navy2: #1F4E79;
+    --blue:  #2E75B6;
+    --gold:  #B8860B;
+    --goldl: #D4A017;
+    --white: #ffffff;
+    --lgray: #F4F6FA;
+    --dgray: #374151;
+  }
+
+  /* ── Reusable pieces ── */
+  .top-bar, .bot-bar { position: absolute; left: 0; right: 0; height: 1.6%; background: var(--gold); }
+  .top-bar { top: 0; }
+  .bot-bar { bottom: 0; }
+
+  .tag { background: var(--navy2); color: #fff; font-size: 1.3vw; font-weight: 700;
+         padding: .3em .9em; border-radius: 3px; display: inline-block; margin-bottom: .6em; }
+
+  h1 { color: #fff; font-size: 4vw; font-weight: 700; line-height: 1.15; }
+  h2 { color: var(--navy2); font-size: 3.2vw; font-weight: 700; }
+  h2.light { color: #fff; }
+  .sub  { color: #94A3B8; font-size: 1.35vw; font-style: italic; margin-top: .3em; }
+
+  .dark { background: var(--navy); }
+  .light-bg { background: var(--lgray); }
+
+  /* S1 Cover */
+  #s1 { background: var(--navy); justify-content: center; padding: 6% 7%; }
+  #s1 .cover-title { font-size: 8vw; font-weight: 900; color: #fff; line-height: 1; }
+  #s1 .cover-en    { font-size: 4vw; font-style: italic; color: var(--goldl); margin-top: .15em; }
+  #s1 .cover-rule  { width: 12%; height: 3px; background: var(--gold); margin: 1em 0 .6em; }
+  #s1 .cover-auth  { font-size: 1.8vw; font-weight: 700; color: #fff; }
+  #s1 .cover-date  { font-size: 1.4vw; color: #A0AEC0; margin-top: .3em; }
+
+  /* S2 */
+  #s2 .columns { display: flex; gap: 4%; padding: 0 5% 4%; flex: 1; }
+  #s2 .col-left { background: var(--navy2); color: #fff; border-radius: 6px;
+                  padding: 8% 7%; flex: 1; display: flex; flex-direction: column; justify-content: center; }
+  #s2 .col-left .quote { font-size: 1.9vw; font-weight: 700; line-height: 1.45; }
+  #s2 .col-left .rule  { width: 3em; height: 3px; background: var(--gold); margin: 1em 0 .5em; }
+  #s2 .col-left .attr  { font-size: 1.1vw; font-style: italic; color: #94A3B8; }
+  #s2 .col-right { flex: 1; display: flex; flex-direction: column; justify-content: center;
+                   gap: .8em; font-size: 1.55vw; color: var(--dgray); line-height: 1.55; }
+  #s2 .col-right strong { color: var(--navy2); }
+
+  /* S3 */
+  #s3 .boxes { display: flex; gap: 2%; padding: 0 5% 2%; flex: 1; align-items: stretch; }
+  #s3 .mid   { display: flex; flex-direction: column; align-items: center; justify-content: center;
+               gap: .4em; min-width: 12%; }
+  #s3 .mid-rule { width: 100%; height: 2px; background: var(--goldl); }
+  #s3 .mid-txt  { font-size: 1vw; color: var(--goldl); white-space: nowrap; }
+  #s3 .box { background: #243B55; border-radius: 6px; flex: 1; padding: 6% 5%;
+             display: flex; flex-direction: column; align-items: center; text-align: center; }
+  #s3 .box.blue { border: 2px solid var(--blue); }
+  #s3 .box.gold { border: 2px solid var(--gold); }
+  #s3 .box-part { font-size: 1.1vw; font-weight: 700; margin-bottom: .4em; }
+  #s3 .box.blue .box-part { color: var(--blue); }
+  #s3 .box.gold .box-part { color: var(--gold); }
+  #s3 .box-name { font-size: 2.8vw; font-weight: 700; color: #fff; margin-bottom: .5em; }
+  #s3 .box-desc { font-size: 1.15vw; color: #94A3B8; line-height: 1.6; }
+  #s3 .footer { font-size: 1.2vw; color: #94A3B8; font-style: italic; text-align: center;
+                padding: 0 5% 3%; }
+
+  /* S4 */
+  #s4 .not-row { display: flex; gap: 2%; }
+  #s4 .not-box { flex: 1; background: #E5E7EB; border: 1px solid #D1D5DB; border-radius: 5px;
+                 padding: 1.2em; text-align: center; font-size: 1.4vw; color: #9CA3AF; }
+  #s4 .arrow { text-align: center; font-size: 3vw; color: var(--gold); margin: .1em 0; }
+  #s4 .market-box { background: var(--navy2); border-radius: 8px; padding: 2.5% 5%; text-align: center; }
+  #s4 .market-name { font-size: 3vw; font-weight: 700; color: #fff; }
+  #s4 .market-sub  { font-size: 1.4vw; color: var(--goldl); margin-top: .3em; }
+  #s4 .footer { font-size: 1.1vw; color: #6B7280; font-style: italic; text-align: center; margin-top: 1em; }
+
+  /* S5 */
+  #s5 .forces { display: flex; gap: 1.5%; padding: 0 4% 3%; flex: 1; }
+  #s5 .force  { flex: 1; background: #1E3A5F; border-radius: 6px; display: flex;
+                flex-direction: column; overflow: hidden; }
+  #s5 .force-head { padding: .6em; text-align: center; font-size: 2vw; font-weight: 700; color: #fff; }
+  #s5 .force-body { flex: 1; padding: 1em .8em; display: flex; flex-direction: column;
+                    align-items: center; text-align: center; }
+  #s5 .f-name { font-size: 1.7vw; font-weight: 700; color: #fff; }
+  #s5 .f-en   { font-size: 1vw; font-style: italic; color: #94A3B8; margin: .2em 0 .8em; }
+  #s5 .f-rule { width: 70%; height: 2px; margin: 0 auto .5em; }
+  #s5 .f-lbl  { font-size: .95vw; color: #94A3B8; }
+  #s5 .f-what { font-size: 1.15vw; font-weight: 700; color: #fff; margin-top: .3em; line-height: 1.35; }
+
+  /* S6 */
+  #s6 .rows { display: flex; flex-direction: column; gap: 1.5%; padding: 0 5% 4%; flex: 1; }
+  #s6 .row  { background: #fff; border: 1px solid #E5E7EB; border-radius: 5px; border-left: 6px solid var(--gold);
+              display: flex; align-items: center; padding: .9em 1em; flex: 1; }
+  #s6 .r-label { font-size: 1.3vw; font-weight: 700; color: var(--navy2); min-width: 14%; white-space: nowrap; }
+  #s6 .r-desc  { font-size: 1.15vw; color: var(--dgray); line-height: 1.45; padding-left: 1.5em; }
+
+  /* S7 */
+  #s7 .vs-cols { display: flex; gap: 2%; padding: 0 5% 4%; flex: 1; }
+  #s7 .vs-col { flex: 1; display: flex; flex-direction: column; gap: 2%; }
+  #s7 .vs-head { padding: .8em; text-align: center; border-radius: 5px; font-size: 1.6vw; font-weight: 700; }
+  #s7 .bab-head { background: #6B21A8; color: #fff; }
+  #s7 .lam-head { background: var(--gold); color: var(--navy); }
+  #s7 .vs-item { flex: 1; border-radius: 5px; display: flex; align-items: center; justify-content: center;
+                 padding: 1em; text-align: center; font-size: 1.5vw; font-style: italic; line-height: 1.45; }
+  #s7 .bab-item { background: #3B1A5F; border: 1px solid #6B21A8; color: #D8B4FE; }
+  #s7 .lam-item { background: #1C3A1A; border: 1px solid var(--gold); color: var(--goldl); font-weight: 700; }
+  #s7 .arrows { display: flex; flex-direction: column; justify-content: space-around; align-items: center;
+                padding-top: 3.5em; font-size: 2.2vw; color: var(--goldl); }
+
+  /* S8 */
+  #s8 .top-row { display: flex; gap: 2%; }
+  #s8 .bot-row { display: flex; gap: 2%; margin-top: 2%; }
+  #s8 .type { background: #fff; border: 1px solid #E5E7EB; border-radius: 6px; overflow: hidden; flex: 1; }
+  #s8 .type-head { padding: .5em .8em; text-align: center; font-size: 1.35vw; font-weight: 700; color: #fff; }
+  #s8 .type-body { padding: .7em .8em; font-size: 1.15vw; color: var(--dgray); line-height: 1.45; }
+
+  /* S9 */
+  #s9 .rows { display: flex; flex-direction: column; gap: 1.5%; padding: 0 5% 4%; flex: 1; }
+  #s9 .row  { background: #1E3A5F; border-radius: 5px; display: flex; align-items: center;
+              padding: .9em 1em; flex: 1; }
+  #s9 .r-evil   { min-width: 14%; font-size: 1.35vw; font-weight: 700; }
+  #s9 .r-arrow  { font-size: 1.6vw; color: #94A3B8; padding: 0 .8em; }
+  #s9 .r-defeat { min-width: 16%; font-size: 1.35vw; font-weight: 700; color: #fff; }
+  #s9 .r-desc   { font-size: 1.1vw; color: #94A3B8; line-height: 1.4; padding-left: 1.5em;
+                  border-left: 1px solid #374151; }
+
+  /* S10 */
+  #s10 .two { display: flex; gap: 4%; padding: 0 5% 4%; flex: 1; }
+  #s10 .col { flex: 1; display: flex; flex-direction: column; gap: 2%; }
+  #s10 .col-head { padding: .6em; text-align: center; border-radius: 5px; font-size: 1.4vw; font-weight: 700; color: #fff; }
+  #s10 .lose-h { background: #6B7280; }
+  #s10 .gain-h { background: var(--navy2); }
+  #s10 .item { flex: 1; border-radius: 5px; display: flex; align-items: center; padding: .7em 1em; font-size: 1.3vw; }
+  #s10 .lose-i { background: #F3F4F6; color: #6B7280; }
+  #s10 .gain-i { background: #fff; font-weight: 700; }
+
+  /* S11 */
+  #s11 { background: var(--navy); padding: 4% 7%; justify-content: center; }
+  #s11 .chapter { font-size: 1.4vw; font-style: italic; color: #94A3B8; margin-bottom: .3em; }
+  #s11 .title   { font-size: 4.5vw; font-weight: 900; color: #fff; line-height: 1.1; }
+  #s11 .rule    { width: 100%; height: 2px; background: var(--gold); margin: 1em 0; }
+  #s11 .verse   { font-size: 1.75vw; font-style: italic; color: #CBD5E1; line-height: 1.65; margin-bottom: 1.2em; }
+  #s11 .rule2   { width: 100%; height: 1px; background: #374151; margin: .8em 0; }
+  #s11 .body    { font-size: 1.55vw; color: #fff; line-height: 1.7; }
+  #s11 .body strong { color: var(--goldl); }
+  #s11 .ref     { font-size: 1.1vw; color: #4B5563; font-style: italic; margin-top: 1em; }
+</style>
+</head>
+<body>
+
+<div id="progress"></div>
+<div id="deck">
+
+  <!-- S1 封面 -->
+  <div class="slide" id="s1">
+    <div class="top-bar"></div>
+    <div class="cover-title">東門</div>
+    <div class="cover-en">East Gate</div>
+    <div class="cover-rule"></div>
+    <div class="cover-auth">George Annadorai 牧師</div>
+    <div class="cover-date">2026年6月10日 · 從以色列耶路撒冷錄製</div>
+    <div class="bot-bar"></div>
+  </div>
+
+  <!-- S2 失去了故事 -->
+  <div class="slide light-bg" id="s2">
+    <div class="top-bar" style="background:var(--navy2)"></div>
+    <div style="padding:4% 5% 2%">
+      <span class="tag">第一部分</span>
+      <h2>我們失去了故事</h2>
+    </div>
+    <div class="columns">
+      <div class="col-left">
+        <div class="quote">「我們基督徒最大的弱點，就是失去了故事。」</div>
+        <div class="rule"></div>
+        <div class="attr">— George Annadorai</div>
+      </div>
+      <div class="col-right">
+        <p>邪惡力量在上帝的故事中孕育，也在其中運作。</p>
+        <p>如果我們站在故事之外，卻試圖對抗它們——<br><strong>那是不可能的。</strong></p>
+        <p><strong>我們必須進入上帝的故事。</strong></p>
+      </div>
+    </div>
+  </div>
+
+  <!-- S3 聖經是一個故事 -->
+  <div class="slide dark" id="s3">
+    <div class="top-bar"></div>
+    <div style="padding:3.5% 5% 1.5%">
+      <h2 class="light">聖經是一個單一的故事</h2>
+    </div>
+    <div class="boxes">
+      <div class="box blue">
+        <div class="box-part">第一部</div>
+        <div class="box-name">舊約</div>
+        <div class="box-desc">亞伯拉罕 → 大衛 → 流亡 → 歸回<br>呼召、應許、預言、等待</div>
+      </div>
+      <div class="mid">
+        <div class="mid-rule"></div>
+        <div class="mid-txt">同一個故事</div>
+        <div class="mid-rule"></div>
+      </div>
+      <div class="box gold">
+        <div class="box-part">第二部</div>
+        <div class="box-name">新約</div>
+        <div class="box-desc">彌賽亞降臨 → 十架 → Ekklesia<br>啟示錄 → 萬國歸主 → 新耶路撒冷</div>
+      </div>
+    </div>
+    <div class="footer">一旦舊新約合而為一，末世論的混亂就會消散，清晰帶來確信。</div>
+    <div class="bot-bar"></div>
+  </div>
+
+  <!-- S4 市場戰場 -->
+  <div class="slide light-bg" id="s4">
+    <div class="top-bar" style="background:var(--navy2)"></div>
+    <div style="padding:4% 5% 2%">
+      <span class="tag">第二部分</span>
+      <h2>決定性的戰場：市場</h2>
+    </div>
+    <div style="padding:0 5% 4%;flex:1;display:flex;flex-direction:column;justify-content:space-evenly">
+      <div class="not-row">
+        <div class="not-box">✕ 教會建築</div>
+        <div class="not-box">✕ 禱告室</div>
+        <div class="not-box">✕ 會議廳</div>
+        <div class="not-box">✕ 政治舞台</div>
+      </div>
+      <div class="arrow">↓</div>
+      <div class="market-box">
+        <div class="market-name">市場（Marketplace）</div>
+        <div class="market-sub">那是五大邪惡勢力最終匯聚的地方</div>
+      </div>
+      <div class="footer">— 1998年耶路撒冷相遇，與主研讀創世記到啟示錄所發現的</div>
+    </div>
+  </div>
+
+  <!-- S5 五大邪惡勢力 -->
+  <div class="slide dark" id="s5">
+    <div class="top-bar"></div>
+    <div style="padding:3% 5% 1%">
+      <h2 class="light">五大邪惡勢力</h2>
+      <div class="sub">皆起源於市場，也在市場運作</div>
+    </div>
+    <div class="forces">
+      <div class="force" style="border:2px solid #EF4444">
+        <div class="force-head" style="background:#EF4444">①</div>
+        <div class="force-body">
+          <div class="f-name">撒但</div><div class="f-en">Satan</div>
+          <div class="f-rule" style="background:#EF4444"></div>
+          <div class="f-lbl">爭奪</div><div class="f-what">效忠<br>Allegiance</div>
+        </div>
+      </div>
+      <div class="force" style="border:2px solid #F97316">
+        <div class="force-head" style="background:#F97316">②</div>
+        <div class="force-body">
+          <div class="f-name">敵基督</div><div class="f-en">Beast / Sea</div>
+          <div class="f-rule" style="background:#F97316"></div>
+          <div class="f-lbl">爭奪</div><div class="f-what">服從<br>Compliance</div>
+        </div>
+      </div>
+      <div class="force" style="border:2px solid #EAB308">
+        <div class="force-head" style="background:#EAB308">③</div>
+        <div class="force-body">
+          <div class="f-name">假先知</div><div class="f-en">Beast / Earth</div>
+          <div class="f-rule" style="background:#EAB308"></div>
+          <div class="f-lbl">爭奪</div><div class="f-what">信念<br>Belief</div>
+        </div>
+      </div>
+      <div class="force" style="border:2px solid #8B5CF6">
+        <div class="force-head" style="background:#8B5CF6">④</div>
+        <div class="force-body">
+          <div class="f-name">巴比倫</div><div class="f-en">Babylon</div>
+          <div class="f-rule" style="background:#8B5CF6"></div>
+          <div class="f-lbl">爭奪</div><div class="f-what">情感<br>Affection</div>
+        </div>
+      </div>
+      <div class="force" style="border:2px solid #D4A017">
+        <div class="force-head" style="background:#D4A017">⑤</div>
+        <div class="force-body">
+          <div class="f-name">瑪門</div><div class="f-en">Mammon</div>
+          <div class="f-rule" style="background:#D4A017"></div>
+          <div class="f-lbl">爭奪</div><div class="f-what">信任<br>Trust</div>
+        </div>
+      </div>
+    </div>
+    <div class="bot-bar"></div>
+  </div>
+
+  <!-- S6 市場線索 -->
+  <div class="slide light-bg" id="s6">
+    <div class="top-bar" style="background:var(--navy2)"></div>
+    <div style="padding:4% 5% 2%">
+      <span class="tag">第四部分</span>
+      <h2>從創世記到啟示錄的市場線索</h2>
+    </div>
+    <div class="rows">
+      <div class="row"><div class="r-label">🌿 起初：花園</div><div class="r-desc">花園是聖所也是工作場所。撒但在人類決策的市場引誘人類轉移效忠。</div></div>
+      <div class="row"><div class="r-label">🏛 巴別：原型</div><div class="r-desc">人類在神之外建造文明，創造巴比倫原型——以人類力量為核心的市場文明。</div></div>
+      <div class="row"><div class="r-label">✝️ 耶穌：市場</div><div class="r-desc">耶穌在漁船、稅關、商業中心的時間遠多於聖殿，直接對抗瑪門。</div></div>
+      <div class="row"><div class="r-label">⚓ 使徒行傳</div><div class="r-desc">福音沿羅馬貿易路線傳播。呂底亞、亞居拉、保羅——商人與工匠的運動。</div></div>
+      <div class="row"><div class="r-label">📖 啟示錄：終結</div><div class="r-desc">最終戰役是經濟的。巴比倫的商人哀號——誰控制市場，誰就塑造列國。</div></div>
+    </div>
+  </div>
+
+  <!-- S7 巴比倫 vs 羔羊 -->
+  <div class="slide dark" id="s7">
+    <div class="top-bar"></div>
+    <div style="padding:3.5% 5% 1.5%">
+      <h2 class="light">巴比倫 <span style="color:#94A3B8;font-weight:400">vs</span> 羔羊</h2>
+    </div>
+    <div class="vs-cols">
+      <div class="vs-col">
+        <div class="vs-head bab-head">🏛 巴比倫</div>
+        <div class="vs-item bab-item">「來向我購買。」</div>
+        <div class="vs-item bab-item">「信靠財富。」</div>
+        <div class="vs-item bab-item">「建立你的王國。」</div>
+      </div>
+      <div class="arrows"><span>→</span><span>→</span><span>→</span></div>
+      <div class="vs-col">
+        <div class="vs-head lam-head">🐑 羔羊</div>
+        <div class="vs-item lam-item">「來跟從我。」</div>
+        <div class="vs-item lam-item">「信靠我。」</div>
+        <div class="vs-item lam-item">「尋求我的國度。」</div>
+      </div>
+    </div>
+    <div class="bot-bar"></div>
+  </div>
+
+  <!-- S8 末後的教會 -->
+  <div class="slide light-bg" id="s8">
+    <div class="top-bar" style="background:var(--navy2)"></div>
+    <div style="padding:4% 5% 2%">
+      <span class="tag">第五部分</span>
+      <h2>末後的教會——五種形態</h2>
+    </div>
+    <div style="padding:0 5% 4%">
+      <div class="top-row">
+        <div class="type"><div class="type-head" style="background:#1D4ED8">A &nbsp;家庭教會</div><div class="type-body">不只是參加聚會，而是建立治理社群</div></div>
+        <div class="type"><div class="type-head" style="background:#0891B2">B &nbsp;市場教會</div><div class="type-body">不只是打工謀生，而是管理各行各業</div></div>
+        <div class="type"><div class="type-head" style="background:#059669">C &nbsp;天國經濟</div><div class="type-body">不只是創造財富，而是引導財富向天國目的</div></div>
+      </div>
+      <div class="bot-row">
+        <div class="type"><div class="type-head" style="background:#B8860B">D &nbsp;門訓教會</div><div class="type-body">不只是帶領人信主，而是門訓萬國</div></div>
+        <div class="type"><div class="type-head" style="background:#7C3AED">E &nbsp;帶著同在</div><div class="type-body">不只是去聖地，而是將上帝同在帶入每一個領域</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- S9 如何被擊敗 -->
+  <div class="slide dark" id="s9">
+    <div class="top-bar"></div>
+    <div style="padding:3.5% 5% 1.5%">
+      <h2 class="light">五大勢力如何被擊敗</h2>
+    </div>
+    <div class="rows">
+      <div class="row"><div class="r-evil" style="color:#EF4444">撒但</div><div class="r-arrow">→</div><div class="r-defeat">真理</div><div class="r-desc">教會成為先知性群體，真理取代欺騙</div></div>
+      <div class="row"><div class="r-evil" style="color:#F97316">敵基督</div><div class="r-arrow">→</div><div class="r-defeat">另類治理</div><div class="r-desc">僕人式的權柄，使徒性群體成為另一國度的見證</div></div>
+      <div class="row"><div class="r-evil" style="color:#EAB308">假先知</div><div class="r-arrow">→</div><div class="r-defeat">天國智慧</div><div class="r-desc">在智識上具可信度，能揭露虛假敘事</div></div>
+      <div class="row"><div class="r-evil" style="color:#8B5CF6">巴比倫</div><div class="r-arrow">→</div><div class="r-defeat">另類文化</div><div class="r-desc">慷慨、公義、忠信的文化——教會變美，巴比倫失去吸引力</div></div>
+      <div class="row"><div class="r-evil" style="color:#D4A017">瑪門</div><div class="r-arrow">→</div><div class="r-defeat">天國經濟</div><div class="r-desc">財富是僕人，不是主人。教會創造、管理、分配、祝福萬國</div></div>
+    </div>
+    <div class="bot-bar"></div>
+  </div>
+
+  <!-- S10 最終戰役 -->
+  <div class="slide light-bg" id="s10">
+    <div class="top-bar" style="background:var(--navy2)"></div>
+    <div style="padding:4% 5% 2%">
+      <span class="tag">第七部分</span>
+      <h2>最終戰役——教會將擁有的</h2>
+    </div>
+    <div class="two">
+      <div class="col">
+        <div class="col-head lose-h">敵人所失去的</div>
+        <div class="item lose-i">✕ &nbsp;龍失去力量</div>
+        <div class="item lose-i">✕ &nbsp;獸失去影響</div>
+        <div class="item lose-i">✕ &nbsp;巴比倫失去財富</div>
+        <div class="item lose-i">✕ &nbsp;瑪門失去市場</div>
+      </div>
+      <div class="col">
+        <div class="col-head gain-h">教會所得的</div>
+        <div class="item gain-i" style="color:#1F4E79;border-left:4px solid #1F4E79">✦ &nbsp;坐寶座的基督同在</div>
+        <div class="item gain-i" style="color:#059669;border-left:4px solid #059669">✦ &nbsp;上帝的智慧</div>
+        <div class="item gain-i" style="color:#7C3AED;border-left:4px solid #7C3AED">✦ &nbsp;聖靈</div>
+        <div class="item gain-i" style="color:#B8860B;border-left:4px solid #B8860B">✦ &nbsp;門訓萬國的使命</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- S11 新耶路撒冷 -->
+  <div class="slide" id="s11">
+    <div class="top-bar"></div>
+    <div class="chapter">啟示錄的終章</div>
+    <div class="title">新耶路撒冷降臨</div>
+    <div class="rule"></div>
+    <div class="verse">一座城，一種文明，一個市場，一種文化，<br>一個完全活在羔羊治理之下的家庭。</div>
+    <div class="rule2"></div>
+    <div class="body">
+      最終的勝利，不只屬於那些逃離世界的個人，<br>
+      而是屬於一個已經學會在王耶穌治理下<br>
+      <strong>生活、工作、治理、創造與敬拜的成熟新婦。</strong>
+    </div>
+    <div class="ref">啟示錄 21–22章</div>
+    <div class="bot-bar"></div>
+  </div>
+
+</div><!-- /deck -->
+
+<div id="nav">
+  <button class="nav-btn" id="prev" onclick="go(-1)">◀ 上一張</button>
+  <span id="counter">1 / 11</span>
+  <button class="nav-btn" id="next" onclick="go(1)">下一張 ▶</button>
+</div>
+
+<script>
+  const slides = document.querySelectorAll('.slide');
+  const total  = slides.length;
+  let cur = 0;
+
+  function show(n) {
+    slides[cur].classList.remove('active');
+    cur = Math.max(0, Math.min(n, total - 1));
+    slides[cur].classList.add('active');
+    document.getElementById('counter').textContent = (cur+1) + ' / ' + total;
+    document.getElementById('prev').disabled = cur === 0;
+    document.getElementById('next').disabled = cur === total - 1;
+    document.getElementById('progress').style.width = ((cur+1)/total*100) + '%';
+  }
+
+  function go(d) { show(cur + d); }
+
+  document.addEventListener('keydown', e => {
+    if (e.key==='ArrowRight'||e.key==='ArrowDown'||e.key===' ') { e.preventDefault(); go(1); }
+    if (e.key==='ArrowLeft' ||e.key==='ArrowUp')                { e.preventDefault(); go(-1); }
+  });
+
+  show(0);
+</script>
+</body>
+</html>
